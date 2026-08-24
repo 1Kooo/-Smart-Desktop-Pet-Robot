@@ -1,3 +1,11 @@
+// ============================================================
+// 桌面宠物机器人 —— ESP32 控制端主程序（大脑）
+// 功能：WiFi 联网 + HTTP 网页控制 + DeepSeek AI 自然语言控制
+// 通信：串口 9600，向 STM32 下发单字节动作指令（0x29~0x50）
+// 接线：GPIO7(TX) -> STM32 PA10 (USART1_RX)，GND 共地（必须）
+// 网页：手机访问 http://<ESP32_IP>（IP 见串口日志或 OLED 第1页）
+// ============================================================
+
 #include "src/wifi/wifi_manager.h"   // WiFi 模块
 #include "src/oled/oled_manager.h"     // OLED 模块
 #include "src/ntp/ntp_manager.h"       // NTP 时间模块

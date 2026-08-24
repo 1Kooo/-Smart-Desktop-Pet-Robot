@@ -11,7 +11,10 @@ void GetBattery_Init(void)
 	AD_Init();
 }
 
-/*获取一次电量(平均前)*/
+/*获取一次电量(平均前)
+ * 公式推导：电池电压(V) = ADC/4096 × 3.3(参考电压) × 4(分压比)
+ *           ×100 转成电压的百分之一，-300 减去 3.0V 基准
+ *           结果：3.0V=0%，4.2V=120%，CurBattery>=100 视为满电*/
 uint16_t GetBattery(void)
 {
 	Battery_Value=(3.3*4*Get_ADC()/4096)*100-300;

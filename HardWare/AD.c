@@ -1,5 +1,7 @@
 #include "stm32f10x.h"                  // Device header
 
+/* 电池电压采样：ADC1 通道4（PA4）
+ * 电池电压经 4:1 分压电路接 PA4，转换结果供 PowerDetection.c 计算电量 */
 
 void AD_Init(void)
 {

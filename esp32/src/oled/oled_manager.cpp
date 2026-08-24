@@ -18,7 +18,7 @@ bool oledInit() {
 }
 
 void oledPrintLine(int row, const char* text, int size) {
-    // 每行高度约 8*size 像素，这里按 size=1 行高 10、size=2 行高 18 估算
+    // 行高按字号估算：size=1 用 10px（8px 字高 + 间距）、size=2 用 18px（16px 字高 + 间距）
     int lineHeight = (size == 2) ? 18 : 10;
     int y = row * lineHeight;
 
