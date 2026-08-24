@@ -1,0 +1,19 @@
+# ===== STM32 Keil 编译产物 =====
+Objects/
+Listings/
+DebugConfig/
+EventRecorderStub.scvd
+*.uvguix.*
+*.uvoptx
+*.dbgconf
+
+# ===== ESP32 Arduino 第三方库（由本地管理，不提交）=====
+esp32/libraries/
+
+# ===== 本地敏感配置（请勿提交）=====
+esp32/secrets.h
+esp32/certs.h
+*.pem
+
+# ===== 编辑器 =====
+.vscode/
