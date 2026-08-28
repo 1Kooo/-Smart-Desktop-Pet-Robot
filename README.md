@@ -1,33 +1,42 @@
 # 🐶 桌面宠物机器人（AI 智能控制）
 
-**Smart Desktop Pet Robot** —— ESP32（AI 大脑）+ STM32F103（四足执行）双 MCU 协作的桌面宠物，支持手机网页实时控制与 DeepSeek AI 自然语言控制。
+**Smart Desktop Pet Robot** —— ESP32（AI 大脑）+ STM32F103（四足执行）双 MCU 协作的桌面宠物。支持 **网页控制** 与 **实时语音对话控制** 两套方案。
 
 ## 功能
 
+- 🎙️ **实时语音对话**：离线唤醒词 + 流式识别（基于小智 XiaoZhi 二次开发），说"让小狗打个招呼"它就动
 - 🌐 **网页控制**：手机访问 `http://<ESP32_IP>`，21 个动作按钮即时响应
-- 🤖 **AI 控制**：接入 DeepSeek，理解自然语言组合指令（"向前走两步，然后摇尾巴"）
-- 🦾 **四足动作**：STM32 FreeRTOS 双任务，21 种动作（趴下/前进/摇摆/摇尾巴/打招呼/跳跃等）
-- 🎤 **本地语音**（开发中）：INMP441 + MAX98357A 离线拾音
+- 🤖 **AI 理解**：DeepSeek 大模型理解自然语言，支持组合动作（"向前走两步，然后摇尾巴"）
+- 🦾 **四足动作**：STM32 FreeRTOS，21 种动作 + 双向串口回传确认
+
+## 两套 ESP32 固件（二选一烧录）
+
+| 方案 | 入口 | 特点 |
+|---|---|---|
+| **语音控制**（小智二次开发） | [xiaozhi/](xiaozhi/) | 唤醒词 + 实时对话 + MCP 控制，体验最完整 |
+| **网页控制**（Arduino） | [esp32/](esp32/) | HTTP 按钮 + DeepSeek 文本 AI，简单轻量 |
+
+两套固件共享同一套 STM32 单字节指令协议，STM32 端零改动。
 
 ## 架构
 
 ```
-手机浏览器 ──HTTP──> ESP32（大脑：WiFi/网页/DeepSeek）
-                        │ UART 9600 单字节指令 (0x29~0x50)
-                        ▼
-              STM32F103（身体：舵机/表情OLED/灯光/电量）
+[ 语音方案 ] 用户说话 → 小智(ESP32-S3) → DeepSeek → MCP do_action → UART 单字节
+[ 网页方案 ] 手机浏览器 → ESP32(Arduino) → DeepSeek → UART 单字节
+                                        │ 9600 8N1, 0x29~0x50
+                                        ▼
+                          STM32F103（舵机/表情/灯光/电量 + 回传确认）
 ```
 
 ## 接线
 
 ```
-ESP32 GPIO7 (TX) ──→ STM32 PA10 (USART1_RX)   ← 原离线语音模块位置
-GND ──────────────── GND                        （必须共地）
+小智方案：ESP32 GPIO12(TX) → STM32 PA10 (USART1_RX)，GPIO13 ← PA9，GND 共地
+网页方案：ESP32 GPIO7(TX)  → STM32 PA10 (USART1_RX)，GND 共地
+（详情见 xiaozhi/README.md 或 esp32/wifi.ino 文件头）
 ```
 
-STM32 端零修改，ESP32 直接复用语音模块的 USART1 协议。
-
-## 指令协议（21 条）
+## 指令协议（21 条，单字节）
 
 | 动作 | 字节 | 动作 | 字节 |
 |---|---|---|---|
@@ -47,28 +56,25 @@ STM32 端零修改，ESP32 直接复用语音模块的 USART1 协议。
 
 ```
 robot_dog/
-├── esp32/          ESP32 控制端（Arduino，含全部依赖库）
-│   ├── wifi.ino    主程序（网页/AI/指令映射）
-│   ├── src/        模块化（wifi/oled/ntp/button/uart）
-│   ├── web/        网页前端
-│   └── secrets.h   WiFi + API Key（gitignore 保护）
-├── User/  HardWare/  FreeRTOS/  Library/  Start/   STM32 工程
-└── Project.uvprojx   Keil 工程
+├── esp32/          Arduino 网页控制固件（含依赖库）
+├── xiaozhi/        小智语音控制二次开发（dog_controller + 板型配置）
+├── User/ HardWare/ FreeRTOS/ Library/ Start/   STM32 工程
+└── Project.uvprojx   Keil 工程（含 USART1 双向回传）
 ```
 
 ## 编译烧录
 
 **STM32**：Keil 打开 `Project.uvprojx` 编译下载（STM32F103C8T6）。
 
-**ESP32**：
-1. Arduino IDE + ESP32 core 3.x，库已在 `esp32/libraries/` 内置
-2. 复制 `esp32/secrets.h.example` → `esp32/secrets.h`，填 WiFi 密码和 DeepSeek API Key
-3. 编译烧录 `esp32/wifi.ino`，手机访问 `http://<ESP32_IP>`
+**语音方案**（ESP-IDF ≥ 6.0）：获取[官方小智工程](https://github.com/78/xiaozhi-esp32) → 按 [xiaozhi/README.md](xiaozhi/README.md) 放置改动文件 → 目标 esp32s3 编译 → App 配网。
 
-> ⚠️ `secrets.h` 已 gitignore，切勿提交任何密钥。
+**网页方案**（Arduino）：打开 `esp32/wifi.ino`（库已内置）→ 填 `esp32/secrets.h` → 编译烧录。
+
+> ⚠️ `esp32/secrets.h` 已 gitignore，切勿提交任何密钥。
 
 ## 后续计划
 
-- [ ] 本地语音控制（INMP441 + MAX98357A，硬件已采购）
-- [ ] STM32 状态回传（电量/姿态显示在网页）
-- [ ] TTS 语音反馈
+- [x] 网页控制 + DeepSeek 文本 AI
+- [x] 小智实时语音对话 + MCP 控制宠物
+- [x] STM32 双向串口回传确认
+- [ ] TTS 自定义音色 / 多语言

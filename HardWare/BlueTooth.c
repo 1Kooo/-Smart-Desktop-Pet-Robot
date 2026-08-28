@@ -70,54 +70,56 @@ void USART1_IRQHandler(void)
 	if(USART_GetITStatus(USART1,USART_IT_RXNE)==SET)//如果接受到
 	{
 		Sustainedmove=0;//持续运动关闭
-		
-		if(USART_ReceiveData(USART1)==0x29)//放松的趴下
+
+		uint8_t rx=USART_ReceiveData(USART1);//读取指令字节并存储，用于回传确认
+
+		if(rx==0x29)//放松的趴下
 		{
 			Face_Mode=0;
 			Action_Mode=0;
 		}
-		else if(USART_ReceiveData(USART1)==0x30)//蹲下
+		else if(rx==0x30)//蹲下
 		{
 			Face_Mode=1;
 			Action_Mode=1;
 		}
-		else if(USART_ReceiveData(USART1)==0x31)//直立
+		else if(rx==0x31)//直立
 		{
 			Face_Mode=5;
 			Action_Mode=2;
 
 		}
-		else if(USART_ReceiveData(USART1)==0x32)//趴下
+		else if(rx==0x32)//趴下
 		{
 			Face_Mode=1;
 			Action_Mode=3;
 		}
-		else if(USART_ReceiveData(USART1)==0x33)//前进
+		else if(rx==0x33)//前进
 		{
 			Face_Mode=2;
 			Action_Mode=4;
 		}
-		else if(USART_ReceiveData(USART1)==0x34)//后退
+		else if(rx==0x34)//后退
 		{
 			Face_Mode=2;
 			Action_Mode=5;
 		}
-		else if(USART_ReceiveData(USART1)==0x35)//左转
+		else if(rx==0x35)//左转
 		{
 			Face_Mode=2;
 			Action_Mode=6;
 		}
-		else if(USART_ReceiveData(USART1)==0x36)//右转
+		else if(rx==0x36)//右转
 		{
 			Face_Mode=2;
 			Action_Mode=7;
 		}
-		else if(USART_ReceiveData(USART1)==0x37)//摇摆
+		else if(rx==0x37)//摇摆
 		{
 			Face_Mode=4;
 			Action_Mode=8;
 		}
-		else if(USART_ReceiveData(USART1)==0x38)//减少移动延迟，增加移动速度
+		else if(rx==0x38)//减少移动延迟，增加移动速度
 		{
 			if(SpeedDelay==120){Face_Mode=3;}
 			if(SpeedDelay>100)
@@ -130,7 +132,7 @@ void USART1_IRQHandler(void)
 
 				
 		}
-		else if(USART_ReceiveData(USART1)==0x39)//减少摇摆延迟，增加摇摆速度
+		else if(rx==0x39)//减少摇摆延迟，增加摇摆速度
 		{
 			if(SwingDelay==4){Face_Mode=3;}
 			if(SwingDelay>3)
@@ -142,59 +144,61 @@ void USART1_IRQHandler(void)
 			}
 		}
 		
-		else if(USART_ReceiveData(USART1)==0x40)//摇尾巴
+		else if(rx==0x40)//摇尾巴
 		{
 			WeiBa_Bit^=1;
 			Face_Mode=1;
 		}
 		
-		else if(USART_ReceiveData(USART1)==0x41)//向前跳
+		else if(rx==0x41)//向前跳
 		{
 			Face_Mode=2;
 			Action_Mode=10;
 		}
 		
-		else if(USART_ReceiveData(USART1)==0x42)//向后跳
+		else if(rx==0x42)//向后跳
 		{
 			Face_Mode=2;
 			Action_Mode=11;
 		}
-		else if(USART_ReceiveData(USART1)==0x43)//打招呼
+		else if(rx==0x43)//打招呼
 		{
 			Face_Mode=6;
 			Action_Mode=13;
 		}
-		else if(USART_ReceiveData(USART1)==0x44)//开启灯光
+		else if(rx==0x44)//开启灯光
 		{
 			AllLed=1;
 		}
-		else if(USART_ReceiveData(USART1)==0x45)//关闭灯光
+		else if(rx==0x45)//关闭灯光
 		{
 			AllLed=0;
 		}
-		else if(USART_ReceiveData(USART1)==0x46)//开启呼吸灯
+		else if(rx==0x46)//开启呼吸灯
 		{
 			BreatheLed=1;
 		}
-		else if(USART_ReceiveData(USART1)==0x47)//关闭呼吸灯
+		else if(rx==0x47)//关闭呼吸灯
 		{
 			BreatheLed=0;
 		}
-		else if(USART_ReceiveData(USART1)==0x48)//伸懒腰
+		else if(rx==0x48)//伸懒腰
 		{
 			Face_Mode=6;
 			Action_Mode=14;
 		}
-		else if(USART_ReceiveData(USART1)==0x49)//伸懒腰
+		else if(rx==0x49)//伸懒腰
 		{
 			Face_Mode=6;
 			Action_Mode=15;
 		}
-		else if(USART_ReceiveData(USART1)==0x50)//显示电量
+		else if(rx==0x50)//显示电量
 		{
 			Battery_Bit^=1;
 		}
 		
+		USART_SendData(USART1, rx);//回传确认字节给语音模块（小智），可用于双向通信
+
 		USART_ClearITPendingBit(USART1,USART_IT_RXNE);
 	}
 	
